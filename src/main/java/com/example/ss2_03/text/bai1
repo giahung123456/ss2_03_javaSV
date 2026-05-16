@@ -1,0 +1,18 @@
+Phần 1 - Phân tích logic
+1. Vai trò của HTTP Status Codes trong một Robust API
+HTTP Status Codes là ngôn ngữ chung chuẩn quốc tế giữa Server và Client. Một API vững chắc (Robust API) bắt buộc phải dùng Status Code để truyền tải trạng thái của request vì:
+
+Tách biệt tầng xử lý: Client (Frontend/Mobile) không cần phải "đọc" nội dung (Body) mới biết thành công hay thất bại. Họ chỉ cần check Code ở tầng Network (2xx là xanh, 4xx là lỗi do client, 5xx là lỗi do server).
+
+Tự động hóa xử lý lỗi: Giúp client dễ dàng viết các bộ lọc tập trung (Http Interceptor / Axios Interceptor). Ví dụ: thấy 401 tự động đá ra trang Login, thấy 404 tự động chuyển hướng sang trang "Không tìm thấy trang".
+
+2. Tác hại của việc trả về null hoặc {} thay vì 404 Not Found
+Nếu Server trả về null hoặc một chuỗi trống {} nhưng HTTP Status vẫn là 200 OK, Client sẽ gặp các vấn đề lớn:
+
+Nuốt lỗi (Silent Failures): Ứng dụng client tưởng rằng yêu cầu thành công (200 OK) nên tiếp tục lấy dữ liệu ra hiển thị (ví dụ: item.getName()). Lúc này ứng dụng Client sẽ lập tức bị crash do lỗi NullPointerException hoặc hiển thị một màn hình trắng xóa vô nghĩa với người dùng.
+
+Tốn tài nguyên xử lý: Client luôn phải viết thêm hàng tá câu lệnh if (data == null) hoặc if (Object.keys(data).length === 0) ở từng màn hình để phòng thủ, khiến mã nguồn client trở nên cồng kềnh.
+
+3. Tại sao cần Jackson Dataformat XML cho Content Negotiation?
+Mặc định, Spring Boot (thông qua Jackson Core) chỉ được cấu hình sẵn để chuyển đổi Object Java sang chuỗi JSON (Marshalling).
+Khi Client gửi Request với Header Accept: application/xml, Spring Boot hiểu là Client muốn XML. Tuy nhiên, nếu thiếu dependency jackson-dataformat-xml, Spring Boot sẽ không biết cách "dịch" cấu trúc Object Java sang các thẻ XML (<item><id>...</id></item>). Kết quả là hệ thống sẽ trả về lỗi 406 Not Acceptable. Do đó, thư viện này là bắt buộc để kích hoạt tính năng chuyển đổi XML tự động.
